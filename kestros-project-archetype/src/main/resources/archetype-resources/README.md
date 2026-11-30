@@ -12,6 +12,7 @@ ${hashSymbol}${hashSymbol} Modules
 | core        | Contains core service and model implementations. Generally, classes within the core module should not execute independently but should only run when invoked by an application or other core modules.                                                     |
 | application | Code that handles user interactions and requests, invoking core services and models as needed to fulfill application-specific functionality. This includes, components, servlets, and jobs, as well as page templates, frontend libraries and frameworks. |
 | content     | Initial content installation. Generally creates site resources, but not specific pages.                                                                                                                                                                   |
+| community-hub | Packages the project as one Community Hub package. See `community-hub/README.md`.                                                                                                                                                                       |
 
 ${hashSymbol}${hashSymbol} What this project demonstrates
 
