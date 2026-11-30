@@ -17,6 +17,10 @@ Open the project's root `pom.xml` and fill in the `kestros.hub.*` properties:
 | `kestros.hub.dependencies`  | Other hub packages this one needs, separated by spaces. Leave empty if none. | `bootstrap:1.0.1`            |
 | `kestros.hub.license`       | Set when the project was generated. `none`, `GPL-3.0`, `Apache-2.0` or `MIT`. | `Apache-2.0`                |
 
+Each dependency is a package id and a version: either one exact version, `bootstrap:1.0.1`, or a
+range, `bootstrap:[1.0.0,2.0.0)`, meaning 1.0.0 or later but below 2.0.0. Versions in a dependency
+have no `-SNAPSHOT`.
+
 The package version is the project version, so it must look like `1.0.0` or `1.0.0-SNAPSHOT`.
 
 ${hashSymbol}${hashSymbol} 2. Build it
