@@ -22,6 +22,7 @@
       <directory>community-hub</directory>
       <includes>
         <include>pom.xml</include>
+        <include>README.md</include>
       </includes>
     </fileSet>
 
