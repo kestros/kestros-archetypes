@@ -46,3 +46,6 @@ ${hashSymbol}${hashSymbol} 3. Publishing
 
 Uploading packages to the public Community Hub is not open to everyone yet. For now, this module
 gets your package built and ready.
+
+Check back at the Community Hub page in your kestros.io account to find out when uploading
+opens.
