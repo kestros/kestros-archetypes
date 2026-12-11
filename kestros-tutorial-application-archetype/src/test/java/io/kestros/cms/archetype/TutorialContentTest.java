@@ -383,6 +383,156 @@ public class TutorialContentTest {
         Collections.unmodifiableList(offenders));
   }
 
+  private static final File VENDOR_LIBRARIES = new File(CONTENT_ROOT, "etc/vendor-libraries");
+
+  private static final Pattern FRAMEWORK_CODE = Pattern.compile(
+      "kes:uiFrameworkCode=\"([^\"]*)\"");
+
+  private static final Pattern LIBRARY_CODE = Pattern.compile("kes:libraryCode=\"([^\"]*)\"");
+
+  private static final Pattern VENDOR_LIBRARY_LIST = Pattern.compile(
+      "kes:vendorLibraries=\"\\[([^\\]]*)\\]\"");
+
+  private static int compareVersions(final String left, final String right) {
+    final String[] a = left.split("\\.");
+    final String[] b = right.split("\\.");
+    for (int i = 0; i < Math.min(a.length, b.length); i++) {
+      final int difference = Integer.parseInt(a[i]) - Integer.parseInt(b[i]);
+      if (difference != 0) {
+        return difference;
+      }
+    }
+    return a.length - b.length;
+  }
+
+  /** The version directories under a node that are earlier than the given one, newest first. */
+  private List<String> earlierVersions(final File node, final String version) {
+    final String[] children = node.list();
+    final List<String> earlier = new ArrayList<>();
+    if (children != null) {
+      for (final String child : children) {
+        if (VERSION_DIRECTORY.matcher(child).matches() && compareVersions(child, version) < 0) {
+          earlier.add(child);
+        }
+      }
+    }
+    earlier.sort((left, right) -> compareVersions(right, left));
+    return earlier;
+  }
+
+  /** Adds code/version, code/versions/version, then the same for each earlier version. */
+  private void addVersioned(final List<String> priority, final String base, final String version,
+      final List<String> earlier) {
+    final List<String> versions = new ArrayList<>();
+    versions.add(version);
+    versions.addAll(earlier);
+    for (final String each : versions) {
+      priority.add(base + "/" + each);
+      priority.add(base + "/versions/" + each);
+    }
+  }
+
+  /**
+   * The order in which Kestros looks for a framework's view of a component, after
+   * ComponentUiFrameworkViewRetrievalServiceImpl#getComponentUiFrameworkViewPriorityList in
+   * kestros-component-types-core: the framework's own code (and earlier framework versions), then
+   * each vendor library IN THE ORDER kes:vendorLibraries lists them, then common. The first
+   * library with a view wins, so a framework listing the Step 2 library first gets the Step 2
+   * page whatever its later libraries provide.
+   */
+  private List<String> viewPriority(final File framework) throws IOException {
+    final String source = read(new File(framework, ".content.xml"));
+    final List<String> priority = new ArrayList<>();
+    final File parent = framework.getParentFile();
+    if (VERSION_DIRECTORY.matcher(framework.getName()).matches()) {
+      final String code = attribute(read(new File(parent, ".content.xml")), FRAMEWORK_CODE);
+      if (code != null) {
+        addVersioned(priority, code, framework.getName(),
+            earlierVersions(parent, framework.getName()));
+      }
+    } else {
+      final String code = attribute(source, FRAMEWORK_CODE);
+      if (code != null) {
+        priority.add(code);
+      }
+    }
+    final String libraries = attribute(source, VENDOR_LIBRARY_LIST);
+    if (libraries != null) {
+      for (final String entry : libraries.split(",")) {
+        final String library = entry.trim();
+        if (library.isEmpty()) {
+          continue;
+        }
+        final String[] parts = library.split("/");
+        final File root = new File(VENDOR_LIBRARIES, parts[0]);
+        final String code = attribute(read(new File(root, ".content.xml")), LIBRARY_CODE);
+        if (parts.length > 1) {
+          final List<String> earlier = earlierVersions(root, parts[1]);
+          addVersioned(priority, parts[0], parts[1], earlier);
+          if (code != null) {
+            addVersioned(priority, code, parts[1], earlier);
+          }
+        } else {
+          priority.add(parts[0]);
+          if (code != null) {
+            priority.add(code);
+          }
+        }
+      }
+    }
+    priority.add(COMMON);
+    return priority;
+  }
+
+  /**
+   * Danny's 0.11.0 test, 2026-12-10: the intermediate site, on the Step 4 framework, rendered the
+   * Step 2 page, whose Select sends the learner back to Step 3. Every framework a learner can
+   * select must resolve this component to a view of its own step.
+   */
+  @Test
+  public void testEveryFrameworkResolvesAViewOfItsOwnStep() throws Exception {
+    final List<String> offenders = new ArrayList<>();
+    for (final Map.Entry<String, File> framework : frameworksByTitle().entrySet()) {
+      final String source = read(new File(framework.getValue(), ".content.xml"));
+      final int step = stepNamedBy(framework.getKey());
+      if (step < 0 || "kes:ManagedUiFramework".equals(attribute(source, PRIMARY_TYPE))) {
+        continue;
+      }
+      File resolved = null;
+      for (final String candidate : viewPriority(framework.getValue())) {
+        final File view = new File(GETTING_STARTED, candidate);
+        if (view.isDirectory()) {
+          resolved = view;
+          break;
+        }
+      }
+      if (resolved == null) {
+        offenders.add("  " + framework.getKey() + " -> no view");
+        continue;
+      }
+      final int viewStep = stepOf(new File(resolved, "content.html"));
+      if (viewStep != step) {
+        offenders.add("  " + framework.getKey() + " -> " + resolved.getPath() + " (step "
+                      + viewStep + ")");
+      }
+    }
+    failWith("a framework renders the tutorial page of another step", offenders);
+  }
+
+  /**
+   * Danny's 0.11.0 test, 2026-12-10: Step 11 had no "Where to go from here" box. The Next Step
+   * component existed and nothing placed it on a page.
+   */
+  @Test
+  public void testTheFinalStepShowsTheNextStepComponent() throws Exception {
+    final File finale = new File(GETTING_STARTED, "step-11-framework/content.html");
+    assertTrue(finale.getPath() + " does not exist", finale.isFile());
+    assertTrue(finale.getPath() + " does not include the tutorial-next-step component",
+        read(finale).contains("resourceType='${artifactId}/components/tutorial-next-step'"));
+    assertTrue("tutorial-next-step has no common view",
+        new File(COMPONENTS, "tutorial-next-step/common/content.html").isFile());
+  }
+
   /** Guards the two constants above: a rename would otherwise make every test here vacuous. */
   @Test
   public void testTheTutorialContentTreeIsWhereThisTestExpectsIt() {
