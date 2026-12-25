@@ -533,6 +533,28 @@ public class TutorialContentTest {
         new File(COMPONENTS, "tutorial-next-step/common/content.html").isFile());
   }
 
+  /**
+   * Danny, 2026-12-14 (#2421): the tutorial's parts are offered by Add Component only inside their
+   * parent. parentOnly keeps a part out of every broad allow-list, and Getting Started Tutorial
+   * names each part by path.
+   */
+  @Test
+  public void testTutorialPartsAreOfferedOnlyInsideGettingStarted() throws Exception {
+    final String parent = read(new File(GETTING_STARTED, ".content.xml"));
+    final List<String> offenders = new ArrayList<>();
+    for (final String part : Arrays.asList("tutorial-framework-view-map", "tutorial-next-step",
+        "tutorial-step-details")) {
+      if (!read(new File(COMPONENTS, part + "/.content.xml")).contains(
+          "parentOnly=\"{Boolean}true\"")) {
+        offenders.add("  " + part + " is not parentOnly");
+      }
+      if (!parent.contains("*" + part + "*")) {
+        offenders.add("  tutorial-getting-started does not allow " + part);
+      }
+    }
+    failWith("a tutorial part is offered outside its parent", offenders);
+  }
+
   /** Guards the two constants above: a rename would otherwise make every test here vacuous. */
   @Test
   public void testTheTutorialContentTreeIsWhereThisTestExpectsIt() {

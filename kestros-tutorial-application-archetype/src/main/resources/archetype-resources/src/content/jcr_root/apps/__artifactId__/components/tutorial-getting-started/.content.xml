@@ -5,4 +5,5 @@
           sling:resourceSuperType="kestros/commons/components/kestros-parent"
           jcr:title="Getting Started Tutorial"
           componentGroup="${artifactName} Components"
+          kes:allowedComponents="[*tutorial-framework-view-map*,*tutorial-next-step*,*tutorial-step-details*]"
 />

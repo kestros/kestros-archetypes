@@ -5,4 +5,5 @@
           sling:resourceSuperType="kestros/commons/components/kestros-parent"
           jcr:title="Step Details"
           componentGroup="Build Integration Test Components - Tutorial"
+          parentOnly="{Boolean}true"
 />
