@@ -5,4 +5,5 @@
           sling:resourceSuperType="kestros/commons/components/kestros-parent"
           jcr:title="Framework View Map"
           componentGroup="${artifactName} Components - Tutorial"
+          parentOnly="{Boolean}true"
 />
